@@ -1,0 +1,19 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""YT Downloader: download YouTube videos in full quality."""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for lib in (here, "/usr/lib/yt-downloader"):
+    if os.path.isdir(os.path.join(lib, "yt_downloader")):
+        sys.path.insert(0, lib)
+        break
+
+if __name__ == "__main__":
+    try:
+        from yt_downloader.app import main
+    except ImportError as e:
+        print(f"YT Downloader can't start: {e}. Reinstall it from the MCOS Store.", file=sys.stderr)
+        sys.exit(1)
+    sys.exit(main())
