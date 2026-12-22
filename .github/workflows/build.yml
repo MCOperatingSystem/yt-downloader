@@ -73,6 +73,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the .rpm
         run: |
+          # slow Fedora mirrors made this job take over 15 minutes: use the fastest one, and
+          # drop any that sends under 300 KB/s
+          printf '%s\n' fastestmirror=True max_parallel_downloads=15 minrate=300k timeout=15 >> /etc/dnf/dnf.conf
           dnf -y install rpm-build rpmdevtools desktop-file-utils
           version=${{ needs.version.outputs.version }}
           rpmdev-setuptree
@@ -82,8 +85,9 @@ jobs:
           mkdir -p out && cp ~/rpmbuild/RPMS/noarch/*.rpm out/
           ls -l out
       - name: Install it and open the window
+        timeout-minutes: 15
         run: |
-          dnf -y install ./out/*.rpm mesa-libEGL mesa-dri-drivers
+          dnf -y install --setopt=install_weak_deps=False ./out/*.rpm mesa-libEGL mesa-dri-drivers
           python3 tests/smoke.py /usr/lib/yt-downloader
       - uses: actions/upload-artifact@v4
         with:
