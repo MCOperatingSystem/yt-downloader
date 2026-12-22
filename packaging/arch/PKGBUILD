@@ -1,0 +1,17 @@
+# Arch package of YT Downloader. Built by .github/workflows/build.yml from the
+# repository's files (YTD_SRC).
+pkgname=yt-downloader
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Download YouTube videos in full quality, up to 8K"
+arch=(any)
+url="https://github.com/MCOperatingSystem/yt-downloader"
+license=(GPL-3.0-or-later)
+depends=(python python-pyqt6 ffmpeg)
+optdepends=('python-brotli: smaller page downloads')
+
+package() {
+    local src=${YTD_SRC:-$startdir/../..}
+    "$src/packaging/install.sh" "$pkgdir" "$pkgver"
+    install -Dm644 "$src/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

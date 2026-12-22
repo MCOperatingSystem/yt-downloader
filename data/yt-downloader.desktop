@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=YT Downloader
+GenericName=Video Downloader
+Comment=Download YouTube videos in full quality, up to 8K
+Exec=yt-downloader %u
+Icon=folder-videos
+Terminal=false
+Categories=AudioVideo;Network;Qt;
+Keywords=youtube;video;download;mp3;mp4;music;playlist;
