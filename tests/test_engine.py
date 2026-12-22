@@ -2,7 +2,6 @@
 import os
 import sys
 import tempfile
-import threading
 import unittest
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -122,7 +121,7 @@ class RealDownloads(unittest.TestCase):
     def test_stop(self):
         folder = tempfile.mkdtemp(dir=self.tmp.name)
         job = eng.Download(self.engine, self.link, "x", folder, "best")
-        threading.Timer(0.5, job.stop).start()
+        job.report = lambda *a: job.stop()  # as soon as it's downloading
         with self.assertRaises(eng.Stopped):
             job.run()
         job.clean()
