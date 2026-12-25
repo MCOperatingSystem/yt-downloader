@@ -16,7 +16,7 @@ def serve(folder):
          "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1",
          "-s:v:0", "3840x2160", "-b:v:0", "6M", "-s:v:1", "1920x1080", "-b:v:1", "2M",
          "-s:v:2", "640x360", "-b:v:2", "300k", "-c:a", "aac",
-         "-f", "dash", "-dash_segment_type", "mp4", os.path.join(folder, "video.mpd")], check=True)
+         "-f", "dash", "-dash_segment_type", "mp4", folder.replace(os.sep, "/") + "/video.mpd"], check=True)
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
