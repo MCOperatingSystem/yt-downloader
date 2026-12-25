@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame, QHBox
                              QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from . import engine as eng
+from .dark_mode import apply_color_scheme
 
 NAME = "YT Downloader"
 AT_ONCE = 2
@@ -635,6 +636,7 @@ class Window(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
+    apply_color_scheme(app)
     app.setApplicationName(eng.APP)
     app.setApplicationDisplayName(NAME)
     app.setDesktopFileName(eng.APP)
