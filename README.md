@@ -23,7 +23,10 @@ Only download videos you're allowed to.
 
 ## Install
 
-Get the `.rpm`, `.deb` or Arch package from [Releases](../../releases), or from the MCOS Store.
+**Windows:** run `yt-downloader-VERSION-windows-setup.exe` from [Releases](../../releases)
+(ffmpeg comes with it).
+
+**Linux:** Get the `.rpm`, `.deb` or Arch package from [Releases](../../releases), or from the MCOS Store.
 
 ## Building
 

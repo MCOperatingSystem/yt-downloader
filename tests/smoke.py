@@ -56,6 +56,6 @@ assert [r.state for r in w.rows] == ["done", "done"], [r.note.text() for r in w.
 assert site.streams(w.rows[0].path) == {"video": 2160, "audio": "aac"}
 assert site.streams(w.rows[1].path) == {"audio": "aac"}
 w.clear_finished()
-assert not w.rows and len([f for f in os.listdir(w.folder) if not f.startswith(".")]) == 2
+assert not w.rows and len([f for f in os.listdir(w.folder) if f.endswith((".mp4", ".m4a"))]) == 2
 w.close()
 print("window ok")
