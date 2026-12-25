@@ -507,6 +507,12 @@ class Download:
 
     def clean(self):
         shutil.rmtree(self.temp, ignore_errors=True)
+        for _ in range(20 if sys.platform == "win32" else 0):
+            # Windows keeps a stopped ffmpeg's files locked for a moment.
+            if not os.path.exists(self.temp):
+                break
+            time.sleep(0.1)
+            shutil.rmtree(self.temp, ignore_errors=True)
 
     def run(self):
         """Downloads and returns the file's path. Running it again after an error carries on."""
