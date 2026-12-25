@@ -88,7 +88,10 @@ class RealDownloads(unittest.TestCase):
     def get(self, choice, title="100% [a] $HOME"):
         folder = tempfile.mkdtemp(dir=self.tmp.name, prefix="50% ")
         seen = []
-        path = eng.Download(self.engine, self.link, title, folder, choice, lambda *a: seen.append(a)).run()
+        try:
+            path = eng.Download(self.engine, self.link, title, folder, choice, lambda *a: seen.append(a)).run()
+        except eng.EngineError as e:
+            self.fail(e.details)
         self.assertEqual(os.listdir(folder), [os.path.basename(path)])
         self.assertTrue(seen)
         return path
