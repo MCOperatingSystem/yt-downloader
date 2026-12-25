@@ -245,6 +245,9 @@ class Row(QFrame):
 
 def show_in_folder(path):
     """Opens the file manager with the file selected."""
+    if sys.platform == "win32":
+        subprocess.Popen(f'explorer /select,"{os.path.normpath(path)}"')
+        return
     url = QUrl.fromLocalFile(path).toString(QUrl.ComponentFormattingOption.FullyEncoded)
     try:
         r = subprocess.run(["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.FileManager1",
@@ -601,7 +604,7 @@ class Window(QMainWindow):
     def set_folder(self, folder):
         self.folder = folder
         home = os.path.expanduser("~")
-        shown = "~" + folder[len(home):] if folder == home or folder.startswith(home + "/") else folder
+        shown = "~" + folder[len(home):] if folder == home or folder.startswith(home + "/") else os.path.normpath(folder)
         self.folder_label.set(f"Saves to {shown}")
         try:
             os.makedirs(folder, exist_ok=True)

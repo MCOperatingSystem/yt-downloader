@@ -6,7 +6,7 @@ a Linux distribution is no use. The app downloads yt-dlp, its yt-dlp-ejs scripts
 JavaScript runtime (without one YouTube holds back most qualities) from PyPI, checks their
 SHA-256 and keeps them in ~/.local/share/yt-downloader/engine."""
 import configparser
-import fcntl
+import contextlib
 import glob
 import hashlib
 import json
@@ -24,9 +24,16 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+if sys.platform == "win32":
+    import ctypes
+    import msvcrt
+else:
+    import fcntl
+
 APP = "yt-downloader"
 PYPI = os.environ.get("YT_DOWNLOADER_PYPI", "https://pypi.org/pypi")
 CHECK_EVERY = 12 * 3600
+DENO = "deno.exe" if sys.platform == "win32" else "deno"
 
 
 class EngineError(Exception):
@@ -48,6 +55,42 @@ def data_dir():
 
 def version_key(v):
     return [int(n) for n in re.findall(r"\d+", v)]
+
+
+@contextlib.contextmanager
+def only_one(path):
+    """Waits until no other open window has this file."""
+    with open(path, "w") as f:
+        if sys.platform != "win32":
+            fcntl.flock(f, fcntl.LOCK_EX)
+            yield
+            return
+        while True:
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                time.sleep(0.2)
+        try:
+            yield
+        finally:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def alive(pid):
+    """True while the program with this number runs."""
+    if sys.platform != "win32":
+        return os.path.exists(f"/proc/{pid}")
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    handle = ctypes.c_void_p(kernel.OpenProcess(0x100000, False, pid))  # SYNCHRONIZE
+    if not handle:
+        return False
+    try:
+        return kernel.WaitForSingleObject(handle, 0) == 0x102           # WAIT_TIMEOUT: not ended yet
+    finally:
+        kernel.CloseHandle(handle)
 
 
 # ---- installing and updating -------------------------------------------------------------
@@ -102,7 +145,7 @@ class Engine:
     @property
     def deno(self):
         got = self._installed("deno")
-        return os.path.join(got[-1], "deno") if got else None
+        return os.path.join(got[-1], DENO) if got else None
 
     @property
     def version(self):
@@ -122,8 +165,7 @@ class Engine:
         with self.lock:
             try:
                 os.makedirs(self.root, exist_ok=True)
-                with open(os.path.join(self.root, "lock"), "w") as lock:
-                    fcntl.flock(lock, fcntl.LOCK_EX)  # another open window may be updating too
+                with only_one(os.path.join(self.root, "lock")):
                     changed = self._update(report)
                     with open(os.path.join(self.root, "checked"), "w"):
                         pass
@@ -150,7 +192,10 @@ class Engine:
         if not have or version_key(os.path.basename(have[-1])) < version_key(deno_min):
             machine = {"arm64": "aarch64", "amd64": "x86_64"}.get(platform.machine().lower(), platform.machine())
             deno = _pypi("deno")
-            wheel = _wheel(deno, lambda n: "manylinux" in n and n.endswith(machine + ".whl"))
+            if sys.platform == "win32":
+                wheel = _wheel(deno, lambda n: n.endswith("win_amd64.whl"))
+            else:
+                wheel = _wheel(deno, lambda n: "manylinux" in n and n.endswith(machine + ".whl"))
             self._install("deno", deno["info"]["version"], [wheel], report)
             changed = True
         if self.version != version:
@@ -176,10 +221,10 @@ class Engine:
             _fetch(f, path, report)
             with zipfile.ZipFile(path) as z:
                 if name == "deno":
-                    member = next(n for n in z.namelist() if n.endswith(".data/scripts/deno"))
-                    with z.open(member) as src, open(os.path.join(tmp, "deno"), "wb") as out:
+                    member = next(n for n in z.namelist() if n.endswith(".data/scripts/" + DENO))
+                    with z.open(member) as src, open(os.path.join(tmp, DENO), "wb") as out:
                         shutil.copyfileobj(src, out)
-                    os.chmod(os.path.join(tmp, "deno"), 0o755)
+                    os.chmod(os.path.join(tmp, DENO), 0o755)
                 else:
                     z.extractall(tmp)
             os.remove(path)
@@ -210,6 +255,9 @@ class Engine:
 def kill(process):
     """Stops yt-dlp and the ffmpeg it started."""
     if process and process.poll() is None:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
+            return
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except (ProcessLookupError, PermissionError):
@@ -531,17 +579,22 @@ def clean_leftovers(folder):
     """Removes half-finished files a crash or power cut left behind."""
     for d in glob.glob(os.path.join(glob.escape(folder), f".{APP}-*-*")):
         m = re.fullmatch(rf"\.{APP}-(\d+)-\d+", os.path.basename(d))
-        if m and not os.path.exists(f"/proc/{m[1]}"):
+        if m and not alive(int(m[1])):
             shutil.rmtree(d, ignore_errors=True)
 
 
 def browser_profile():
     """The most recently used Firefox-based browser profile (MC-Browser, Firefox, LibreWolf…)."""
     home, found = os.path.expanduser("~"), []
-    for base in [home] + glob.glob(os.path.join(glob.escape(home), ".var", "app", "*")) + \
-            glob.glob(os.path.join(glob.escape(home), "snap", "*", "common")):
-        for pattern in (".*/profiles.ini", ".*/*/profiles.ini", ".config/*/*/profiles.ini",
-                        "config/*/*/profiles.ini"):
+    if sys.platform == "win32":
+        bases, patterns = [os.environ.get("APPDATA") or home], ("*/profiles.ini", "*/*/profiles.ini")
+    else:
+        bases = [home] + glob.glob(os.path.join(glob.escape(home), ".var", "app", "*")) + \
+            glob.glob(os.path.join(glob.escape(home), "snap", "*", "common"))
+        patterns = (".*/profiles.ini", ".*/*/profiles.ini", ".config/*/*/profiles.ini",
+                    "config/*/*/profiles.ini")
+    for base in bases:
+        for pattern in patterns:
             for ini in glob.glob(os.path.join(glob.escape(base), pattern)):
                 parser = configparser.ConfigParser(interpolation=None, strict=False)
                 try:

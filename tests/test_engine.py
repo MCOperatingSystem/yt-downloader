@@ -129,7 +129,7 @@ class RealDownloads(unittest.TestCase):
 
     def test_unwritable(self):
         with self.assertRaises(eng.EngineError):
-            eng.Download(self.engine, self.link, "x", "/proc", "best").run()
+            eng.Download(self.engine, self.link, "x", __file__, "best").run()  # not a folder
 
 
 if __name__ == "__main__":
