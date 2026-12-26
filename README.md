@@ -33,3 +33,11 @@ Only download videos you're allowed to.
 Every merge to `main` tests the app, builds all three packages, installs each on its system
 and publishes them as a new release (`.github/workflows/build.yml`). `mcos-build.json` lets
 the MCOS Store build it from source. Tests: `python3 -m unittest discover -s tests`.
+
+## On a phone
+
+The Android app is in `phone/`: install it with MCOS Updater, or take `yt-downloader-VERSION.apk`
+from the releases. In the YouTube app, press Share and pick YT Downloader. It uses the same
+`engine.py`; yt-dlp runs inside the app and updates itself, QuickJS stands in for Deno, and FFmpeg
+comes with it (built by
+[the MCOS phone kit](https://github.com/Kinggregv2/MCOS-store/tree/main/phone-kit)).

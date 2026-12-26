@@ -1,0 +1,9 @@
+{
+  "id": "org.mcos.ytdownloader",
+  "name": "YT Downloader",
+  "apk": "yt-downloader",
+  "python": ["../src/yt_downloader/engine.py"],
+  "pip": ["yt-dlp", "yt-dlp-ejs"],
+  "programs": ["ffmpeg", "quickjs"],
+  "share": ["text/plain"]
+}
