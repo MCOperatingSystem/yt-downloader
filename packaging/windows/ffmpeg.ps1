@@ -5,11 +5,12 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
 $got = $false
+$win = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq "Arm64") { "winarm64" } else { "win64" }
 for ($try = 1; $try -le 4 -and -not $got; $try++) {
   try {
     $rels = Invoke-RestMethod -Headers $headers "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=10"
     # a finished version (n8.0) before the development one (master, N-...)
-    $urls = $rels | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^ffmpeg-.*-win64-gpl-shared(-[0-9.]+)?\.zip$' } |
+    $urls = $rels | ForEach-Object { $_.assets } | Where-Object { $_.name -match "^ffmpeg-.*-$win-gpl-shared(-[0-9.]+)?\.zip`$" } |
       Sort-Object -Stable { if ($_.name -match '^ffmpeg-n\d') { 0 } else { 1 } } | ForEach-Object { $_.browser_download_url }
   } catch { Write-Warning "Couldn't list ffmpeg builds: $_"; $urls = @() }
   foreach ($u in $urls) {

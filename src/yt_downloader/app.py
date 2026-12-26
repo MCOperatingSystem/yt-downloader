@@ -248,6 +248,9 @@ def show_in_folder(path):
     if sys.platform == "win32":
         subprocess.Popen(f'explorer /select,"{os.path.normpath(path)}"')
         return
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", path])
+        return
     url = QUrl.fromLocalFile(path).toString(QUrl.ComponentFormattingOption.FullyEncoded)
     try:
         r = subprocess.run(["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.FileManager1",
