@@ -213,7 +213,7 @@ jobs:
           export PATH="$PWD/tools:$PATH"
           python -m unittest discover -s tests -v
           python tests/smoke.py
-      - uses: Kinggregv2/MCOS-store/mac-kit@claude/project-thread-heu1pu
+      - uses: Kinggregv2/MCOS-store/mac-kit@main
         with:
           name: YT Downloader
           slug: yt-downloader
