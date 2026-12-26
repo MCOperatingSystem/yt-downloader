@@ -81,7 +81,13 @@ def only_one(path):
 def alive(pid):
     """True while the program with this number runs."""
     if sys.platform != "win32":
-        return os.path.exists(f"/proc/{pid}")
+        try:
+            os.kill(pid, 0)
+        except PermissionError:
+            pass
+        except OSError:
+            return False
+        return True
     kernel = ctypes.WinDLL("kernel32")
     kernel.OpenProcess.restype = ctypes.c_void_p
     handle = ctypes.c_void_p(kernel.OpenProcess(0x100000, False, pid))  # SYNCHRONIZE
@@ -194,6 +200,9 @@ class Engine:
             deno = _pypi("deno")
             if sys.platform == "win32":
                 wheel = _wheel(deno, lambda n: n.endswith("win_amd64.whl"))
+            elif sys.platform == "darwin":
+                chip = "arm64" if machine == "aarch64" else machine
+                wheel = _wheel(deno, lambda n: "macosx" in n and n.endswith(chip + ".whl"))
             else:
                 wheel = _wheel(deno, lambda n: "manylinux" in n and n.endswith(machine + ".whl"))
             self._install("deno", deno["info"]["version"], [wheel], report)
@@ -594,6 +603,8 @@ def browser_profile():
     home, found = os.path.expanduser("~"), []
     if sys.platform == "win32":
         bases, patterns = [os.environ.get("APPDATA") or home], ("*/profiles.ini", "*/*/profiles.ini")
+    elif sys.platform == "darwin":
+        bases, patterns = [os.path.join(home, "Library", "Application Support")], ("*/profiles.ini",)
     else:
         bases = [home] + glob.glob(os.path.join(glob.escape(home), ".var", "app", "*")) + \
             glob.glob(os.path.join(glob.escape(home), "snap", "*", "common"))

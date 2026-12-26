@@ -10,10 +10,13 @@ import threading
 
 def serve(folder):
     """Makes the video in folder and serves it. Returns the site's address."""
+    known = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
+    video = (["libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1"] if "libvpx-vp9" in known
+             else ["libx264", "-preset", "ultrafast"])      # (the FFmpeg for Windows on ARM can't make VP9)
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=2",
          "-f", "lavfi", "-i", "sine=d=2", "-map", "0:v", "-map", "0:v", "-map", "0:v", "-map", "1:a",
-         "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1",
+         "-c:v", *video,
          "-s:v:0", "3840x2160", "-b:v:0", "6M", "-s:v:1", "1920x1080", "-b:v:1", "2M",
          "-s:v:2", "640x360", "-b:v:2", "300k", "-c:a", "aac",
          "-f", "dash", "-dash_segment_type", "mp4", folder.replace(os.sep, "/") + "/video.mpd"], check=True)

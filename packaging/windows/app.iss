@@ -4,6 +4,14 @@
   #define AppVersion "0.0.0"
 #endif
 
+#ifdef Arm64
+  #define Arch "arm64"
+  #define Suffix "-windows-arm64-setup"
+#else
+  #define Arch "x64compatible"
+  #define Suffix "-windows-setup"
+#endif
+
 [Setup]
 AppId={{F0F50980-0C19-5BFF-B831-C3F07C95C4AA}
 AppName=YT Downloader
@@ -14,11 +22,11 @@ DefaultDirName={autopf}\YT Downloader
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 OutputDir=..\..\out
-OutputBaseFilename=yt-downloader-{#AppVersion}-windows-setup
+OutputBaseFilename=yt-downloader-{#AppVersion}{#Suffix}
 Compression=lzma2/max
 SolidCompression=yes
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#Arch}
+ArchitecturesInstallIn64BitMode={#Arch}
 PrivilegesRequired=lowest
 WizardStyle=modern
 UninstallDisplayName=YT Downloader

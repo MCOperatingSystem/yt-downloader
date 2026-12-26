@@ -25,6 +25,11 @@ Only download videos you're allowed to.
 
 **Windows:** run `yt-downloader-VERSION-windows-setup.exe` from [Releases](../../releases)
 (ffmpeg comes with it).
+On a PC with an ARM processor (Snapdragon), take `yt-downloader-VERSION-windows-arm64-setup.exe`.
+
+**Mac (not tested):** `yt-downloader-VERSION-mac-apple-silicon-untested.dmg`, or `mac-intel` for an Intel Mac, from
+[Releases](../../releases). Nobody has tried it on a real Mac, so parts of it may not work. macOS 14 or newer; the first
+time, allow it in System Settings > Privacy & Security.
 
 **Linux:** Get the `.rpm`, `.deb` or Arch package from [Releases](../../releases), or from the MCOS Store.
 
